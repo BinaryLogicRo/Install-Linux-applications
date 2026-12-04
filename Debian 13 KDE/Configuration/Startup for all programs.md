@@ -19,8 +19,7 @@ xdotool search --sync --onlyvisible --class thunderbird windowminimize %@
 ```
 
 **Explanation:**
-- `sleep 4` makes Thunderbird wait until all KDE panels have loaded. The panels finish loading at most 3.3 seconds after the autostart apps are launched. Thunderbird is the first app to start; the other apps start later, one at a time.
-- the `X-GNOME-Autostart-Delay` key in the `.desktop` file does not work, because Plasma starts the autostart apps through systemd, which ignores it.
+- `sleep 4` makes Thunderbird wait until all KDE panels have loaded. The panels finish loading at most 3.3 seconds after the autostart apps are launched. Thunderbird is the first of the delayed apps; the others start later, one at a time. Firefox has no delay and starts at once (see section 4).
 - the `MOZ_ENABLE_WAYLAND=0` ensures that the xdotool can interact with the Thunderbird window correctly when using Wayland.
 - `sleep 6` ensures that there is enough time for the Thunderbird window to appear before xdotool tries to minimize it.
 
@@ -48,7 +47,7 @@ Type=Application
 Terminal=False
 ```
 
-### 1.4 Start Thunderbird on the first monitor
+### 1.4 Start Thunderbird on the left monitor
 
 A KWin rule in `~/.config/kwinrulesrc` is required to position the Thunderbird window on the left monitor:
 
@@ -56,11 +55,13 @@ A KWin rule in `~/.config/kwinrulesrc` is required to position the Thunderbird w
 |---|---|
 | Window class | `thunderbird` |
 | Window role | `3pane` (the main window only; compose and dialog windows use other roles) |
-| Position | `0,60`, which is the top-left of the left monitor |
+| Position | `0,60`, a point on the left monitor |
 | Size | `1920×1036` |
 | State | Maximized |
 
-The window menu option was missing because Thunderbird draws its own title bar, so right-clicking it opens Thunderbird's menu instead of KDE's. Enter the rule through System Settings instead:
+The window is maximized, so the position only picks the monitor, and the size is replaced by the maximized size.
+
+Thunderbird draws its own title bar, so right-clicking it opens Thunderbird's menu instead of KDE's window menu. Enter the rule through System Settings:
 
 **Steps:**
 
@@ -83,9 +84,7 @@ The window menu option was missing because Thunderbird draws its own title bar, 
 4. Click **Apply**.
 5. Quit Thunderbird completely (**☰ → Quit**), then log out and back in.
 
-The window role match keeps the rule to the main window, so new message windows will still open wherever you're working. **Apply Initially** only sets the starting position, so you can still move Thunderbird later. Your `startup.sh` and autostart entry don't need any changes.
-
-If you'd like me to write the rule to `~/.config/kwinrulesrc` and reload KWin instead, say so and I'll do it.
+The window role match keeps the rule to the main window, so new message windows will still open wherever you're working. **Apply Initially** only sets the starting position, so you can still move Thunderbird later.
 
 **Check the rule in `~/.config/kwinrulesrc`:**
 
@@ -98,9 +97,9 @@ you should have a new rule section for Thunderbird, similar to the following:
 ```ini
 [General]
 count=1
-rules=e2319791-c7a2-4e4f-b342-bfe7f8948b03
+rules=1d07f57d-ca6e-4177-a9d5-394bc4883a08
 
-[e2319791-c7a2-4e4f-b342-bfe7f8948b03]
+[1d07f57d-ca6e-4177-a9d5-394bc4883a08]
 Description=Thunderbird on left monitor
 maximizehoriz=true
 maximizehorizrule=3
@@ -142,9 +141,9 @@ and add new rules:
 ```ini
 [General]
 count=2
-rules=e2319791-c7a2-4e4f-b342-bfe7f8948b03,f540a6b0-3237-44df-a91e-cfada7523efd
+rules=1d07f57d-ca6e-4177-a9d5-394bc4883a08,f540a6b0-3237-44df-a91e-cfada7523efd
 
-[e2319791-c7a2-4e4f-b342-bfe7f8948b03]
+[1d07f57d-ca6e-4177-a9d5-394bc4883a08]
 Description=Thunderbird on left monitor
 maximizehoriz=true
 maximizehorizrule=3
@@ -297,14 +296,14 @@ qdbus6 org.kde.KWin /KWin reconfigure
 ```
 
 **Explanation:**
-- `position=3880,40` with `positionrule=3` (Apply Initially) places the top-left corner of Teams on the right monitor. The saved Teams window (1392×933) fits on the screen from there.
+- `position=3880,40` with `positionrule=3` (Apply Initially) places the top-left corner of Teams on the right monitor. The Teams window (1392×933 on the right monitor) fits on the screen from there.
 - You can still move the window after it opens.
 
 ### 3.4 Test
 
 Log out and log back in.
 
-The KDE panels appear first. Then the apps start one at a time: Thunderbird at 4 seconds, WhatsApp at 6, Teams at 8 and Telegram at 10.
+Firefox starts at once, without a delay. The KDE panels finish loading within about 3.3 seconds. Then the delayed apps start one at a time: Thunderbird at 4 seconds, WhatsApp at 6, Teams at 8 and Telegram at 10.
 
 Teams opens fully visible on the right monitor.
 
@@ -338,11 +337,11 @@ After sections 1.4, 2.2, 3.3 and 4.1, the `[General]` section lists every rule I
 
 ```ini
 [General]
-count=7
-rules=0c1e964b-c50c-43a7-b1a8-f325b514e92e,1d07f57d-ca6e-4177-a9d5-394bc4883a08,f540a6b0-3237-44df-a91e-cfada7523efd,c2c5296f-6240-451f-b709-beff96299c26,ro.binarylogic.telegram-web-wrapper,ro.binarylogic.teams-web-wrapper,b251723f-5970-4121-b3c5-801a255854b8
+count=6
+rules=0c1e964b-c50c-43a7-b1a8-f325b514e92e,1d07f57d-ca6e-4177-a9d5-394bc4883a08,f540a6b0-3237-44df-a91e-cfada7523efd,ro.binarylogic.telegram-web-wrapper,ro.binarylogic.teams-web-wrapper,b251723f-5970-4121-b3c5-801a255854b8
 ```
 
-The IDs and `count=` on your system can differ. `count=` must equal the number of IDs in `rules=`.
+The two `ro.binarylogic.*` rules are added by the Teams and Telegram installers. Keep any other rules you have, for example for other apps, in the list. `count=` must equal the number of IDs in `rules=`.
 
 Reload the KWin rules:
 
@@ -353,6 +352,7 @@ qdbus6 org.kde.KWin /KWin reconfigure
 **Explanation:**
 - `position=1920,0` is the top-left corner of the middle monitor. Firefox then restores its own maximized state on that monitor.
 - `positionrule=3` (Apply Initially) applies to every new Firefox window, so new windows also open on the middle monitor. You can still move them.
+- Firefox keeps its autostart entry without a delay, so it starts before the KDE panels have loaded.
 
 ## 5. KeePassXC
 
