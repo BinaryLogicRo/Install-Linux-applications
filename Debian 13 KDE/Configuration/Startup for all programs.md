@@ -260,8 +260,114 @@ Exec=sh -c "sleep 10 && exec /home/user/.local/bin/telegram-web-wrapper --start-
 - `exec` replaces the shell with the wrapper, so the wrapper keeps running as the autostart process.
 - `--start-minimized` starts Telegram minimized.
 
-### 3.3 Test
+### 3.3 Set up the window rule for Teams
+
+Add a window rule that places Teams on the right monitor. Without it, KWin places the small first window in the bottom-right corner of the right monitor. Teams then grows to its saved size, and most of the window ends up below and right of the screen.
+
+The rule `Teams Web Wrapper: remember window position`, added by the Teams installer, does not prevent this. It has no saved position yet, because KWin saves the position only when the window is closed.
+
+Open the KWin rules file:
+
+```bash
+nano ~/.config/kwinrulesrc
+```
+
+Add this rule:
+
+```ini
+[0c1e964b-c50c-43a7-b1a8-f325b514e92e]
+Description=Teams on right monitor
+position=3880,40
+positionrule=3
+types=1
+wmclass=teams-web-wrapper
+wmclasscomplete=true
+wmclassmatch=2
+```
+
+Add the rule ID at the start of the `rules=` line in the `[General]` section, and increase `count=` by 1. KWin uses the first rule that sets a position, so this rule must come before `ro.binarylogic.teams-web-wrapper`.
+
+Reload the KWin rules:
+
+```bash
+qdbus6 org.kde.KWin /KWin reconfigure
+```
+
+**Explanation:**
+- `position=3880,40` with `positionrule=3` (Apply Initially) places the top-left corner of Teams on the right monitor. The saved Teams window (1392×933) fits on the screen from there.
+- You can still move the window after it opens.
+
+### 3.4 Test
 
 Log out and log back in.
 
 The KDE panels appear first. Then the apps start one at a time: Thunderbird at 4 seconds, WhatsApp at 6, Teams at 8 and Telegram at 10.
+
+Teams opens fully visible on the right monitor.
+
+## 4. Firefox
+
+### 4.1 Set up the window rule for Firefox
+
+Add a window rule that places Firefox on the middle monitor. On Wayland, Firefox cannot choose its own position, so KWin opens it on whichever monitor it picks.
+
+Open the KWin rules file:
+
+```bash
+nano ~/.config/kwinrulesrc
+```
+
+Add this rule:
+
+```ini
+[b251723f-5970-4121-b3c5-801a255854b8]
+Description=Firefox on middle monitor
+position=1920,0
+positionrule=3
+types=1
+wmclass=firefox
+wmclassmatch=1
+```
+
+Add the rule ID to the `rules=` line in the `[General]` section, and increase `count=` by 1.
+
+Reload the KWin rules:
+
+```bash
+qdbus6 org.kde.KWin /KWin reconfigure
+```
+
+**Explanation:**
+- `position=1920,0` is the top-left corner of the middle monitor. Firefox then restores its own maximized state on that monitor.
+- `positionrule=3` (Apply Initially) applies to every new Firefox window, so new windows also open on the middle monitor. You can still move them.
+
+## 5. KeePassXC
+
+### 5.1 Start KeePassXC minimized at login only
+
+Start KeePassXC minimized only from its autostart entry, so it still opens normally when you start it from the menu.
+
+Open the KeePassXC autostart entry:
+
+```bash
+nano ~/.config/autostart/org.keepassxc.KeePassXC.desktop
+```
+
+Change only the Exec= line:
+
+```ini
+Exec=sh -c "sleep 12 && exec keepassxc --minimized"
+```
+
+Keep **Minimize window at application startup** turned off in **Tools → Settings → General**. That setting would minimize KeePassXC every time it starts.
+
+**Explanation:**
+- `--minimized` starts KeePassXC minimized to the system tray. It applies only to this start, not to the KeePassXC settings.
+- `sleep 12` makes KeePassXC start after Telegram, when the system tray is already loaded. Without the tray, KeePassXC cannot hide in it.
+- the `X-GNOME-Autostart-Delay` key in the KeePassXC autostart entry does nothing, because systemd ignores it.
+
+### 5.2 Test
+
+Log out and log back in.
+
+Firefox opens on the middle monitor. KeePassXC starts at 12 seconds, hidden in the system tray. When you start KeePassXC from the menu, its window opens normally.
