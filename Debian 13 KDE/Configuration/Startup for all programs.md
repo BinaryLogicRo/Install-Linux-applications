@@ -12,12 +12,15 @@ and paste:
 
 ```bash
 #!/usr/bin/env bash
+sleep 4
 MOZ_ENABLE_WAYLAND=0 /home/user/Applications/thunderbird/thunderbird &
 sleep 6
 xdotool search --sync --onlyvisible --class thunderbird windowminimize %@
 ```
 
 **Explanation:**
+- `sleep 4` makes Thunderbird wait until all KDE panels have loaded. The panels finish loading at most 3.3 seconds after the autostart apps are launched. Thunderbird is the first app to start; the other apps start later, one at a time.
+- the `X-GNOME-Autostart-Delay` key in the `.desktop` file does not work, because Plasma starts the autostart apps through systemd, which ignores it.
 - the `MOZ_ENABLE_WAYLAND=0` ensures that the xdotool can interact with the Thunderbird window correctly when using Wayland.
 - `sleep 6` ensures that there is enough time for the Thunderbird window to appear before xdotool tries to minimize it.
 
@@ -114,18 +117,18 @@ wmclass=thunderbird
 wmclassmatch=1
 ```
 
-## 2 WhatsApp and Teams (Web Apps)
+## 2 WhatsApp (Web App)
 
-The `.desktop` files for WhatsApp and Teams web apps are created by Brave and can be found in `~/.local/share/applications/`.
+The `.desktop` file for the WhatsApp web app is created by Brave and can be found in `~/.local/share/applications/`.
 
-If those `.desktop` files are recreated  or modified, you need to reapply all the steps for setting up the window rules and autostart entries for those web apps.
+If that `.desktop` file is recreated or modified, you need to reapply all the steps for setting up the window rule and autostart entry for the web app.
 
-### 2.1 Add the `.desktop` files to startup applications
+### 2.1 Add the `.desktop` file to startup applications
 
-Find the `.desktop` files for WhatsApp and Teams web apps in `~/.local/share/applications/`.
-Copy or move them to `~/.config/autostart/` to add them to startup applications.
+Find the `.desktop` file for the WhatsApp web app in `~/.local/share/applications/`.
+Copy or move it to `~/.config/autostart/` to add it to startup applications.
 
-### 2.2 Set up window rules for WhatsApp and Teams (Web Apps)
+### 2.2 Set up the window rule for WhatsApp (Web App)
 
 ```bash
 nano /home/user/.config/kwinrulesrc
@@ -135,8 +138,8 @@ and add new rules:
 
 ```ini
 [General]
-count=3
-rules=e2319791-c7a2-4e4f-b342-bfe7f8948b03,f540a6b0-3237-44df-a91e-cfada7523efd,e55b1c3a-05de-46f4-8cd1-68346e708913
+count=2
+rules=e2319791-c7a2-4e4f-b342-bfe7f8948b03,f540a6b0-3237-44df-a91e-cfada7523efd
 
 [e2319791-c7a2-4e4f-b342-bfe7f8948b03]
 Description=Thunderbird on left monitor
@@ -153,14 +156,6 @@ windowrole=3pane
 windowrolematch=1
 wmclass=thunderbird
 wmclassmatch=1
-
-[e55b1c3a-05de-46f4-8cd1-68346e708913]
-Description=Teams on right monitor
-position=3880,40
-positionrule=3
-types=1
-wmclass=kadndpdhfiaigidpmcgmgabmbcjnjbgn
-wmclassmatch=2
 
 [f540a6b0-3237-44df-a91e-cfada7523efd]
 Description=WhatsApp on right monitor
@@ -183,6 +178,7 @@ Paste:
 ```bash
 #!/usr/bin/env bash
 APP_ID="$1"
+sleep "${2:-0}"
 /opt/brave.com/brave/brave-browser --profile-directory=Default --app-id="$APP_ID" &
 sleep 5
 
@@ -200,25 +196,22 @@ qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "minimize-$AP
 rm -f "$JS"
 ```
 
+**Explanation:**
+- the second argument is the startup delay in seconds. It makes each web app wait so the apps start one at a time, after Thunderbird. If it is missing, the app starts at once.
+
 ```bash
 chmod +x /home/user/Applications/brave-apps/startup.sh
 ```
 
-### 2.4 Point the autostart entries at the script
+### 2.4 Point the autostart entry at the script
 
-In both files, change only the Exec= line:
+In this file, change only the Exec= line:
 
 ```ini
 nano ~/.config/autostart/brave-hnpfjngllnobngcgfapefoaidbinmjnm-Default.desktop
 ```
 ```bash
-Exec=/home/user/Applications/brave-apps/startup.sh hnpfjngllnobngcgfapefoaidbinmjnm
-```
-```ini
-nano ~/.config/autostart/brave-kadndpdhfiaigidpmcgmgabmbcjnjbgn-Default.desktop
-```
-```bash
-Exec=/home/user/Applications/brave-apps/startup.sh kadndpdhfiaigidpmcgmgabmbcjnjbgn
+Exec=/home/user/Applications/brave-apps/startup.sh hnpfjngllnobngcgfapefoaidbinmjnm 6
 ```
 
 ### 2.5 Test
@@ -227,3 +220,48 @@ Before logging out, you can test the script with WhatsApp already open:
 ```bash
 /home/user/Applications/brave-apps/startup.sh hnpfjngllnobngcgfapefoaidbinmjnm
 ```
+
+## 3. Teams and Telegram (Web Wrappers)
+
+The Teams and Telegram web wrappers are installed in `/home/user/.local/bin/`. Their autostart entries are in `~/.config/autostart/`.
+
+The wrappers are started directly, without a startup script. The delay is added in the `Exec=` line of each autostart entry.
+
+### 3.1 Delay the Teams start
+
+Open the Teams autostart entry:
+
+```bash
+nano ~/.config/autostart/ro.binarylogic.teams-web-wrapper.desktop
+```
+
+Change only the Exec= line:
+
+```ini
+Exec=sh -c "sleep 8 && exec /home/user/.local/bin/teams-web-wrapper"
+```
+
+### 3.2 Delay the Telegram start
+
+Open the Telegram autostart entry:
+
+```bash
+nano ~/.config/autostart/ro.binarylogic.telegram-web-wrapper.desktop
+```
+
+Change only the Exec= line:
+
+```ini
+Exec=sh -c "sleep 10 && exec /home/user/.local/bin/telegram-web-wrapper --start-minimized"
+```
+
+**Explanation:**
+- `sleep 8` and `sleep 10` make Teams and Telegram start after WhatsApp, one at a time.
+- `exec` replaces the shell with the wrapper, so the wrapper keeps running as the autostart process.
+- `--start-minimized` starts Telegram minimized.
+
+### 3.3 Test
+
+Log out and log back in.
+
+The KDE panels appear first. Then the apps start one at a time: Thunderbird at 4 seconds, WhatsApp at 6, Teams at 8 and Telegram at 10.
