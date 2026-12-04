@@ -54,7 +54,7 @@ A KWin rule in `~/.config/kwinrulesrc` is required to position the Thunderbird w
 
 | Property | Value |
 |---|---|
-| Window class | `Mail` / `thunderbird` |
+| Window class | `thunderbird` |
 | Window role | `3pane` (the main window only; compose and dialog windows use other roles) |
 | Position | `0,60`, which is the top-left of the left monitor |
 | Size | `1920×1036` |
@@ -116,6 +116,9 @@ windowrolematch=1
 wmclass=thunderbird
 wmclassmatch=1
 ```
+
+**Explanation:**
+- `wmclass=` must be exactly `thunderbird`. KWin compares it only with the window class `thunderbird`, so a value like `Mail / thunderbird` never matches and the rule does nothing.
 
 ## 2 WhatsApp (Web App)
 
@@ -285,7 +288,7 @@ wmclasscomplete=true
 wmclassmatch=2
 ```
 
-Add the rule ID at the start of the `rules=` line in the `[General]` section, and increase `count=` by 1. KWin uses the first rule that sets a position, so this rule must come before `ro.binarylogic.teams-web-wrapper`.
+Add the rule ID at the start of the `rules=` line in the `[General]` section, and increase `count=` by 1. KWin ignores any rule section whose ID is not in the `rules=` line. KWin uses the first rule that sets a position, so this rule must come before `ro.binarylogic.teams-web-wrapper`.
 
 Reload the KWin rules:
 
@@ -329,7 +332,17 @@ wmclass=firefox
 wmclassmatch=1
 ```
 
-Add the rule ID to the `rules=` line in the `[General]` section, and increase `count=` by 1.
+Add the rule ID to the `rules=` line in the `[General]` section, and increase `count=` by 1. KWin ignores any rule section whose ID is not in the `rules=` line.
+
+After sections 1.4, 2.2, 3.3 and 4.1, the `[General]` section lists every rule ID, with the Teams rule before the Teams installer rule:
+
+```ini
+[General]
+count=7
+rules=0c1e964b-c50c-43a7-b1a8-f325b514e92e,1d07f57d-ca6e-4177-a9d5-394bc4883a08,f540a6b0-3237-44df-a91e-cfada7523efd,c2c5296f-6240-451f-b709-beff96299c26,ro.binarylogic.telegram-web-wrapper,ro.binarylogic.teams-web-wrapper,b251723f-5970-4121-b3c5-801a255854b8
+```
+
+The IDs and `count=` on your system can differ. `count=` must equal the number of IDs in `rules=`.
 
 Reload the KWin rules:
 
