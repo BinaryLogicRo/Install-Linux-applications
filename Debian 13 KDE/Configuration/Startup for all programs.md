@@ -240,7 +240,7 @@ nano ~/.config/autostart/ro.binarylogic.teams-web-wrapper.desktop
 Change only the Exec= line:
 
 ```ini
-Exec=sh -c "sleep 8 && exec /home/user/.local/bin/teams-web-wrapper"
+Exec=sh -c "sleep 8 && exec /home/user/.local/bin/teams-web-wrapper --start-minimized"
 ```
 
 ### 3.2 Delay the Telegram start
@@ -260,13 +260,13 @@ Exec=sh -c "sleep 10 && exec /home/user/.local/bin/telegram-web-wrapper --start-
 **Explanation:**
 - `sleep 8` and `sleep 10` make Teams and Telegram start after WhatsApp, one at a time.
 - `exec` replaces the shell with the wrapper, so the wrapper keeps running as the autostart process.
-- `--start-minimized` starts Telegram minimized.
+- `--start-minimized` starts Teams and Telegram hidden in the system tray, without showing their windows. Without a system tray, they start minimized instead. The delays make sure the tray is already loaded.
 
-### 3.3 Set up the window rule for Teams
+### 3.3 Set up the window rules for Teams and Telegram
 
-Add a window rule that places Teams on the right monitor. Without it, KWin places the small first window in the bottom-right corner of the right monitor. Teams then grows to its saved size, and most of the window ends up below and right of the screen.
+Add window rules that place Teams and Telegram on the right monitor. Without them, KWin picks the position itself, at startup and each time a window is opened from the system tray. Teams ended up in the bottom-right corner of the right monitor, and Telegram between the middle and right monitors, with most of each window below or beside the screens.
 
-The rule `Teams Web Wrapper: remember window position`, added by the Teams installer, does not prevent this. It has no saved position yet, because KWin saves the position only when the window is closed.
+The rules `Teams Web Wrapper: remember window position` and `Telegram Web Wrapper: remember window position`, added by the installers, do not prevent this. They have no saved position, so KWin has nothing to restore.
 
 Open the KWin rules file:
 
@@ -274,7 +274,7 @@ Open the KWin rules file:
 nano ~/.config/kwinrulesrc
 ```
 
-Add this rule:
+Add these rules:
 
 ```ini
 [0c1e964b-c50c-43a7-b1a8-f325b514e92e]
@@ -285,9 +285,18 @@ types=1
 wmclass=teams-web-wrapper
 wmclasscomplete=true
 wmclassmatch=2
+
+[9410e3ed-d0a1-4ed4-a0c2-92df3ee27898]
+Description=Telegram on right monitor
+position=3880,40
+positionrule=3
+types=1
+wmclass=telegram-web-wrapper
+wmclasscomplete=true
+wmclassmatch=2
 ```
 
-Add the rule ID at the start of the `rules=` line in the `[General]` section, and increase `count=` by 1. KWin ignores any rule section whose ID is not in the `rules=` line. KWin uses the first rule that sets a position, so this rule must come before `ro.binarylogic.teams-web-wrapper`.
+Add both rule IDs at the start of the `rules=` line in the `[General]` section, and increase `count=` by 2. KWin ignores any rule section whose ID is not in the `rules=` line. KWin uses the first rule that sets a position, so these rules must come before `ro.binarylogic.teams-web-wrapper` and `ro.binarylogic.telegram-web-wrapper`.
 
 Reload the KWin rules:
 
@@ -296,8 +305,8 @@ qdbus6 org.kde.KWin /KWin reconfigure
 ```
 
 **Explanation:**
-- `position=3880,40` with `positionrule=3` (Apply Initially) places the top-left corner of Teams on the right monitor. The Teams window (1392×933 on the right monitor) fits on the screen from there.
-- You can still move the window after it opens.
+- `position=3880,40` with `positionrule=3` (Apply Initially) places the top-left corner of each window on the right monitor. Teams (1392×933) and Telegram (1547×985) fit on the screen from there.
+- You can still move the windows after they open.
 
 ### 3.4 Test
 
@@ -305,7 +314,7 @@ Log out and log back in.
 
 Firefox starts at once, without a delay. The KDE panels finish loading within about 3.3 seconds. Then the delayed apps start one at a time: Thunderbird at 4 seconds, WhatsApp at 6, Teams at 8 and Telegram at 10.
 
-Teams opens fully visible on the right monitor.
+Teams and Telegram start hidden in the system tray. When you open them from the tray, they open fully visible on the right monitor.
 
 ## 4. Firefox
 
@@ -333,12 +342,12 @@ wmclassmatch=1
 
 Add the rule ID to the `rules=` line in the `[General]` section, and increase `count=` by 1. KWin ignores any rule section whose ID is not in the `rules=` line.
 
-After sections 1.4, 2.2, 3.3 and 4.1, the `[General]` section lists every rule ID, with the Teams rule before the Teams installer rule:
+After sections 1.4, 2.2, 3.3 and 4.1, the `[General]` section lists every rule ID, with the Teams and Telegram rules before the installer rules:
 
 ```ini
 [General]
-count=6
-rules=0c1e964b-c50c-43a7-b1a8-f325b514e92e,1d07f57d-ca6e-4177-a9d5-394bc4883a08,f540a6b0-3237-44df-a91e-cfada7523efd,ro.binarylogic.telegram-web-wrapper,ro.binarylogic.teams-web-wrapper,b251723f-5970-4121-b3c5-801a255854b8
+count=7
+rules=0c1e964b-c50c-43a7-b1a8-f325b514e92e,9410e3ed-d0a1-4ed4-a0c2-92df3ee27898,1d07f57d-ca6e-4177-a9d5-394bc4883a08,f540a6b0-3237-44df-a91e-cfada7523efd,ro.binarylogic.telegram-web-wrapper,ro.binarylogic.teams-web-wrapper,b251723f-5970-4121-b3c5-801a255854b8
 ```
 
 The two `ro.binarylogic.*` rules are added by the Teams and Telegram installers. Keep any other rules you have, for example for other apps, in the list. `count=` must equal the number of IDs in `rules=`.
